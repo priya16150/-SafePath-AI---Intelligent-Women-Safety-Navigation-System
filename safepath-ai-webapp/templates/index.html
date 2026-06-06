@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SafePath AI - Women Safety Navigation System</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Animation CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Page containers */
+        .page {
+            display: none;
+            min-height: 100vh;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Landing Page Styles */
+        .landing-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 80px 0;
+            clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%);
+        }
+
+        .feature-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: none;
+            border-radius: 20px;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            border-radius: 50px;
+            transition: transform 0.3s;
+        }
+
+        .btn-gradient:hover {
+            transform: scale(1.05);
+            color: white;
+            box-shadow: 0 10px 20px rgba(102,126,234,0.3);
+        }
+
+        /* Login Page Styles */
+        .login-card {
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+        }
+
+        .login-input {
+            border-radius: 50px;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .login-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+        }
+
+        /* Dashboard Styles */
+        .dashboard-nav {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            padding: 15px 0;
+            color: white;
+        }
+
+        .safety-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .safety-score {
+            font-size: 54px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        #map {
+            height: 60vh;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Fake Call Modal */
+        .fake-call-modal .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            border-radius: 30px;
+        }
+
+        .caller-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .caller-img i {
+            font-size: 50px;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .landing-header h1 { font-size: 2rem; }
+            .safety-score { font-size: 36px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== LANDING PAGE ==================== -->
+<div id="landingPage" class="page active">
+    <div class="landing-header text-center">
+        <div class="container">
+            <i class="fas fa-shield-alt fa-4x mb-3 animate__animated animate__pulse animate__infinite"></i>
+            <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">SafePath AI</h1>
+            <p class="lead mb-4 animate__animated animate__fadeInUp">Intelligent Women Safety Navigation System</p>
+            <button class="btn btn-gradient btn-lg" onclick="showLogin()">
+                <i class="fas fa-rocket"></i> Get Started
+            </button>
+        </div>
+    </div>
+
+    <div class="container py-5">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="fw-bold">Why Choose SafePath AI?</h2>
+                <p class="text-muted">Advanced AI-powered safety features for your protection</p>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card feature-card p-4 text-center h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">AI Safety Score</h5>
+                    <p class="text-muted">Real-time safety score based on crime history, lighting, and crowd density</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card p-4 text-center h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Instant SOS</h5>
+                    <p class="text-muted">One-click emergency alert with live location sharing</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card p-4 text-center h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-phone-alt"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Fake Call</h5>
+                    <p class="text-muted">Simulate incoming calls to escape dangerous situations</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card p-4 text-center h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-fire"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Crime Heatmap</h5>
+                    <p class="text-muted">Visual crime hotspots to plan safer routes</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card p-4 text-center h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-microphone-alt"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Voice Trigger</h5>
+                    <p class="text-muted">Say "Help me" to automatically trigger SOS</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card p-4 text-center h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Live Tracking</h5>
+                    <p class="text-muted">Share your journey with trusted contacts</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="loginPage" class="page">
+    <div class="container d-flex align-items-center justify-content-center min-vh-100 py-5">
+        <div class="login-card animate__animated animate__fadeInUp">
+            <div class="text-center mb-4">
+                <i class="fas fa-shield-alt fa-3x text-danger"></i>
+                <h3 class="mt-2 fw-bold">Welcome Back</h3>
+                <p class="text-muted">Login to continue your safety journey</p>
+            </div>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-control login-input" id="loginEmail" placeholder="Enter your email" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control login-input" id="loginPassword" placeholder="Enter password" required>
+                </div>
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="rememberMe">
+                    <label class="form-check-label">Remember me</label>
+                </div>
+                <button type="submit" class="btn btn-gradient w-100">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+            <div class="text-center mt-3">
+                <small class="text-muted">Demo credentials: any email & password (or leave empty)</small>
+            </div>
+            <hr class="my-4">
+            <div class="text-center">
+                <button class="btn btn-outline-secondary w-100" onclick="showLanding()">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== DASHBOARD PAGE ==================== -->
+<div id="dashboardPage" class="page">
+    <!-- Navbar -->
+    <nav class="dashboard-nav">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-shield-alt fa-2x"></i>
+                    <span class="fs-4 fw-bold ms-2">SafePath AI</span>
+                </div>
+                <div>
+                    <span id="userName" class="me-3"><i class="fas fa-user-circle"></i> User</span>
+                    <button class="btn btn-sm btn-outline-light" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-3">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3">
+                <div class="safety-card">
+                    <div class="text-center">
+                        <h6><i class="fas fa-chart"></i> Safety Score</h6>
+                        <div class="safety-score" id="safetyScore">--</div>
+                        <div class="progress mt-2" style="height: 10px;">
+                            <div id="scoreProgress" class="progress-bar bg-success" style="width: 0%"></div>
+                        </div>
+                        <hr>
+                        <p><i class="fas fa-users"></i> Crowd Density: <span id="crowdDensity" class="fw-bold">--</span></p>
+                        <p><i class="fas fa-lightbulb"></i> Lighting Score: <span id="lightingScore" class="fw-bold">--</span></p>
+                        <p><i class="fas fa-clock"></i> Time: <span id="timeOfDay" class="fw-bold">--</span></p>
+                        <button id="refreshScoreBtn" class="btn btn-sm btn-primary w-100 mt-2">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="safety-card">
+                    <h6><i class="fas fa-tools"></i> Safety Tools</h6>
+                    <button id="fakeCallBtn" class="btn btn-warning w-100 mb-2">
+                        <i class="fas fa-phone-alt"></i> 📞 Fake Call (Escape)
+                    </button>
+                    <button id="sosBtn" class="btn btn-danger w-100 mb-2">
+                        <i class="fas fa-exclamation-triangle"></i> 🚨 EMERGENCY SOS
+                    </button>
+                    <button id="showHeatmapBtn" class="btn btn-info w-100 mb-2">
+                        <i class="fas fa-fire"></i> Show Crime Heatmap
+                    </button>
+                    <button id="hideHeatmapBtn" class="btn btn-secondary w-100 mb-2">
+                        <i class="fas fa-eye-slash"></i> Hide Heatmap
+                    </button>
+                    <button id="shareLocationBtn" class="btn btn-success w-100">
+                        <i class="fas fa-share-alt"></i> Share Live Location
+                    </button>
+                </div>
+            </div>
+
+            <!-- Map Area -->
+            <div class="col-md-9">
+                <div id="map"></div>
+                <div class="mt-3 text-center">
+                    <small class="text-muted">
+                        <i class="fas fa-microphone"></i> Say <strong>"Help me"</strong> to trigger SOS | 
+                        <i class="fas fa-mobile-alt"></i> Shake phone activates emergency
+                    </small>
+                </div>
+                <div class="alert alert-info mt-2 text-center">
+                    <i class="fas fa-info-circle"></i> <strong>Safety Tip:</strong> Use Fake Call button if you feel unsafe - it simulates an incoming call to help you leave the situation
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== FAKE CALL MODAL ==================== -->
+<div class="modal fade fake-call-modal" id="fakeCallModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <div class="caller-img">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+                <h3 class="mb-2">Incoming Call</h3>
+                <p class="text-muted mb-3">Mom is calling...</p>
+                <div class="d-flex justify-content-center gap-3">
+                    <button class="btn btn-success btn-lg px-4" data-bs-dismiss="modal" onclick="playFakeCallSound(false)">
+                        <i class="fas fa-phone-alt"></i> Answer
+                    </button>
+                    <button class="btn btn-danger btn-lg px-4" data-bs-dismiss="modal" onclick="playFakeCallSound(true)">
+                        <i class="fas fa-phone-slash"></i> Decline
+                    </button>
+                </div>
+                <p class="mt-3 small text-muted">
+                    <i class="fas fa-shield-alt"></i> Pretend to talk and walk away to safety
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Audio for fake call -->
+<audio id="ringtone" preload="auto">
+    <source src="https://www.soundjay.com/phone/phone-ringing-01.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+    // ==================== GLOBAL VARIABLES ====================
+    let map, userMarker, currentLocation, heatLayer, watchId;
+    let isLoggedIn = false;
+    let fakeCallModal;
+    
+    // ==================== PAGE NAVIGATION ====================
+    function showLanding() {
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById('landingPage').classList.add('active');
+    }
+    
+    function showLogin() {
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById('loginPage').classList.add('active');
+    }
+    
+    function showDashboard() {
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById('dashboardPage').classList.add('active');
+        initMap();
+        initSafetyFeatures();
+    }
+    
+    function logout() {
+        isLoggedIn = false;
+        if (watchId) navigator.geolocation.clearWatch(watchId);
+        showLanding();
+    }
+    
+    // ==================== LOGIN HANDLER ====================
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value;
+        const name = email.split('@')[0] || "Safe User";
+        document.getElementById('userName').innerHTML = `<i class="fas fa-user-circle"></i> ${name}`;
+        showDashboard();
+    });
+    
+    // ==================== MAP INITIALIZATION ====================
+    function initMap() {
+        if (map) return;
+        
+        map = L.map('map').setView([12.9716, 77.5946], 13);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        
+        if (navigator.geolocation) {
+            watchId = navigator.geolocation.watchPosition(updateLocation, (err) => {
+                console.log("Geolocation error:", err);
+                document.getElementById('safetyScore').innerText = "No GPS";
+            }, { enableHighAccuracy: true, maximumAge: 5000 });
+        }
+    }
+    
+    async function updateLocation(position) {
+        const { latitude, longitude } = position.coords;
+        currentLocation = { lat: latitude, lng: longitude };
+        
+        if (!userMarker) {
+            userMarker = L.marker([latitude, longitude], {
+                icon: L.divIcon({ 
+                    className: 'custom-div-icon', 
+                    html: '📍',
+                    iconSize: [30, 30]
+                })
+            }).addTo(map);
+            map.setView([latitude, longitude], 15);
+        } else {
+            userMarker.setLatLng([latitude, longitude]);
+        }
+        
+        await refreshSafetyScore(latitude, longitude);
+    }
+    
+    // ==================== SAFETY SCORE ENGINE ====================
+    async function refreshSafetyScore(lat, lng) {
+        try {
+            const res = await fetch('/api/safety_score', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat, lng })
+            });
+            const data = await res.json();
+            
+            document.getElementById('safetyScore').innerText = data.safety_score;
+            document.getElementById('crowdDensity').innerHTML = data.crowd_density;
+            document.getElementById('lightingScore').innerHTML = data.lighting_score;
+            document.getElementById('timeOfDay').innerHTML = data.time_of_day;
+            
+            const progressBar = document.getElementById('scoreProgress');
+            progressBar.style.width = data.safety_score + '%';
+            progressBar.className = `progress-bar ${data.safety_score < 40 ? 'bg-danger' : data.safety_score < 70 ? 'bg-warning' : 'bg-success'}`;
+        } catch (err) {
+            console.error("Safety score error:", err);
+        }
+    }
+    
+    // ==================== SOS FUNCTION ====================
+    async function triggerSOS(reason = "Manual SOS") {
+        if (!currentLocation) {
+            alert("📍 Location not available. Please enable GPS.");
+            return;
+        }
+        
+        try {
+            const res = await fetch('/api/sos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    lat: currentLocation.lat, 
+                    lng: currentLocation.lng, 
+                    reason: reason 
+                })
+            });
+            const data = await res.json();
+            
+            // Show alert with location link
+            const locationLink = `https://maps.google.com/?q=${currentLocation.lat},${currentLocation.lng}`;
+            alert(`🚨 EMERGENCY SOS SENT!\n\n📍 Live Location: ${locationLink}\n📱 Emergency contacts have been notified.\n\nStay safe! Help is on the way.`);
+        } catch (err) {
+            console.error("SOS failed:", err);
+            alert("❌ Could not send SOS. Check your connection.");
+        }
+    }
+    
+    // ==================== FAKE CALL FUNCTION ====================
+    let ringtone = null;
+    
+    function playFakeCallSound(isDeclined) {
+        if (ringtone) {
+            ringtone.pause();
+            ringtone.currentTime = 0;
+        }
+        if (!isDeclined) {
+            // Simulate talking
+            setTimeout(() => {
+                alert("📱 Pretend you're on a call:\n\n'Hello? Oh hi Mom! Yes, I'm on my way...'\n\nUse this as an excuse to walk away quickly to a safe area.");
+            }, 500);
+        }
+    }
+    
+    function startFakeCall() {
+        // Play ringtone
+        ringtone = new Audio('https://www.soundjay.com/phone/phone-ringing-01.mp3');
+        ringtone.loop = true;
+        ringtone.play().catch(e => console.log("Audio play failed:", e));
+        
+        // Show modal
+        const modal = new bootstrap.Modal(document.getElementById('fakeCallModal'));
+        modal.show();
+        
+        // Stop ringtone when modal closes
+        document.getElementById('fakeCallModal').addEventListener('hidden.bs.modal', () => {
+            if (ringtone) {
+                ringtone.pause();
+                ringtone.currentTime = 0;
+            }
+        }, { once: true });
+    }
+    
+    // ==================== HEATMAP FUNCTIONS ====================
+    async function showHeatmap() {
+        if (heatLayer) map.removeLayer(heatLayer);
+        
+        try {
+            const res = await fetch('/api/heatmap_data');
+            const data = await res.json();
+            const points = data.features.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0], f.properties.intensity]);
+            heatLayer = L.heatLayer(points, { radius: 30, blur: 15, maxZoom: 17 }).addTo(map);
+            alert("🔥 Crime heatmap activated - Red areas are high risk zones");
+        } catch (err) {
+            console.error("Heatmap error:", err);
+        }
+    }
+    
+    function hideHeatmap() {
+        if (heatLayer) {
+            map.removeLayer(heatLayer);
+            alert("Heatmap hidden");
+        }
+    }
+    
+    // ==================== SHARE LOCATION ====================
+    function shareLiveLocation() {
+        if (!currentLocation) {
+            alert("📍 Location not available yet");
+            return;
+        }
+        const locationLink = `https://maps.google.com/?q=${currentLocation.lat},${currentLocation.lng}`;
+        navigator.clipboard.writeText(locationLink);
+        alert(`✅ Live location link copied!\n\nShare with your safety companion:\n${locationLink}`);
+    }
+    
+    // ==================== VOICE TRIGGER ====================
+    function initVoiceTrigger() {
+        if ('webkitSpeechRecognition' in window) {
+            const recognition = new webkitSpeechRecognition();
+            recognition.continuous = true;
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            
+            recognition.onresult = (event) => {
+                const last = event.results.length - 1;
+                const word = event.results[last][0].transcript.toLowerCase();
+                console.log("Heard:", word);
+                
+                if (word.includes("help me") || word.includes("help") || word.includes("emergency")) {
+                    triggerSOS("Voice trigger: 'Help me' detected");
+                    // Speak back confirmation
+                    const msg = new SpeechSynthesisUtterance("Help is on the way. Stay safe.");
+                    window.speechSynthesis.speak(msg);
+                }
+            };
+            
+            recognition.onerror = (e) => console.log("Voice error:", e);
+            recognition.start();
+            
+            // Restart every 10 seconds if stopped
+            setInterval(() => {
+                try { recognition.start(); } catch(e) {}
+            }, 10000);
+        } else {
+            console.log("Speech recognition not supported");
+        }
+    }
+    
+    // ==================== SHAKE DETECTION ====================
+    function initShakeDetection() {
+        let lastShake = 0;
+        
+        window.addEventListener('devicemotion', (e) => {
+            const acc = e.acceleration;
+            if (!acc) return;
+            
+            const magnitude = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+            const now = Date.now();
+            
+            if (magnitude > 25 && now - lastShake > 3000) {
+                lastShake = now;
+                triggerSOS("Shake detection triggered - Possible distress");
+                
+                // Vibrate if supported
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            }
+        });
+    }
+    
+    // ==================== INITIALIZE ALL FEATURES ====================
+    function initSafetyFeatures() {
+        document.getElementById('refreshScoreBtn').onclick = () => {
+            if (currentLocation) refreshSafetyScore(currentLocation.lat, currentLocation.lng);
+        };
+        document.getElementById('sosBtn').onclick = () => triggerSOS("SOS Button pressed");
+        document.getElementById('fakeCallBtn').onclick = startFakeCall;
+        document.getElementById('showHeatmapBtn').onclick = showHeatmap;
+        document.getElementById('hideHeatmapBtn').onclick = hideHeatmap;
+        document.getElementById('shareLocationBtn').onclick = shareLiveLocation;
+        
+        initVoiceTrigger();
+        initShakeDetection();
+        
+        // Auto-refresh safety score every 15 seconds
+        setInterval(() => {
+            if (currentLocation) refreshSafetyScore(currentLocation.lat, currentLocation.lng);
+        }, 15000);
+    }
+    
+    // Initialize Bootstrap modal
+    document.addEventListener('DOMContentLoaded', () => {
+        fakeCallModal = new bootstrap.Modal(document.getElementById('fakeCallModal'));
+    });
+</script>
+</body>
+</html>
